@@ -15,6 +15,23 @@ class TestAutoSolitaire:
         result = idiom.auto_idioms_solitaire('一生一世', max_count=5)
         assert len(result) <= 5
 
+    def test_continue_from_last_word(self, monkeypatch):
+        """有其他选择时，最后一个词也要能用于下一轮接龙。"""
+        def dead_end_first(items, count):
+            return sorted(items, key=lambda item: item.word != '挠喉捩嗓')[:count]
+
+        monkeypatch.setattr('china_idiom.core.random.sample', dead_end_first)
+        first = idiom.auto_idioms_solitaire('百折不挠', max_count=2)
+        second = idiom.auto_idioms_solitaire(first[-1], max_count=2)
+        assert len(first) == len(second) == 2
+        assert second[0] == first[-1]
+        assert idiom.is_idiom_solitaire(*first)
+        assert idiom.is_idiom_solitaire(*second)
+
+    def test_only_dead_end_available(self):
+        result = idiom.auto_idioms_solitaire('蔼然仁者', heteronym=False)
+        assert result == ['蔼然仁者', '者也之乎']
+
     def test_no_duplicates(self):
         """自动接龙结果不应有重复（循环检测）"""
         result = idiom.auto_idioms_solitaire('一生一世', max_count=20)

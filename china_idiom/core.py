@@ -153,14 +153,19 @@ def auto_idioms_solitaire(
     seen: set = {start_word}
 
     for _ in range(max_count - 1):
-        candidates = next_idioms_solitaire(result[-1], heteronym=heteronym, count=5)
-        next_word = None
-        for c in candidates:
-            if c not in seen:
-                next_word = c
-                break
-        if next_word is None:
+        candidates = _get_candidates(word_index[result[-1]], heteronym)
+        available = [item for word, item in candidates.items() if word not in seen]
+        if not available:
             break
+
+        # 末词也可能是下一轮的起点。优先选还能继续接龙的词，走投无路时保留末词。
+        choices = random.sample(available, len(available))
+        next_word = choices[0].word
+        for item in choices:
+            following = _get_candidates(item, heteronym)
+            if any(w != item.word and w not in seen for w in following):
+                next_word = item.word
+                break
         result.append(next_word)
         seen.add(next_word)
 
